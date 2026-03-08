@@ -1,0 +1,17 @@
+.env
+venv
+venv/*
+data/
+data/*
+local
+local/
+local/*
+logs
+logs/
+logs/*
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+__init__.py
+.DS_Store

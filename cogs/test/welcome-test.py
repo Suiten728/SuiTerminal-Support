@@ -10,7 +10,9 @@ import aiohttp
 from PIL import Image, ImageDraw, ImageFont
 
 
-WELCOME_BG_PATH = "assets/welcome_bg.png"
+WELCOME_BG_PATH = "assets/welcome_bg.png" ## 500pxから2000pxに変更。500pxはwelcome_bg_500.pngを使用
+BORDER_WIDTH    = 12   # アイコン枠線の太さ（px）
+BORDER_COLOR    = (165,211,249,255)  # 青枠
 
 
 def _get_font(size: int) -> ImageFont.FreeTypeFont:
@@ -33,34 +35,56 @@ async def generate_welcome_card(member: discord.Member) -> bytes:
     bg = Image.open(WELCOME_BG_PATH).convert("RGBA")
     bg_w, bg_h = bg.size
 
+    # アバター取得
     async with aiohttp.ClientSession() as session:
         async with session.get(str(member.display_avatar.url)) as resp:
             avatar_bytes = await resp.read()
 
-    avatar_size = min(bg_h // 2, 120)
+    avatar_size = min(bg_h // 2, 350)
+
+    # ── アバターを円形に切り抜き ──────────────────────────────────
     avatar = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA").resize((avatar_size, avatar_size))
-    mask = Image.new("L", (avatar_size, avatar_size), 0)
-    ImageDraw.Draw(mask).ellipse((0, 0, avatar_size, avatar_size), fill=255)
-    avatar.putalpha(mask)
+    circle_mask = Image.new("L", (avatar_size, avatar_size), 0)
+    ImageDraw.Draw(circle_mask).ellipse((0, 0, avatar_size, avatar_size), fill=255)
+    avatar.putalpha(circle_mask)
 
-    av_x = 30
-    av_y = (bg_h - avatar_size) // 2
-    bg.paste(avatar, (av_x, av_y), avatar)
+    # ── 枠線（アバターより BORDER_WIDTH*2 大きいサイズで円を描く）──
+    border_size   = avatar_size + BORDER_WIDTH * 2
+    border_canvas = Image.new("RGBA", (border_size, border_size), (0, 0, 0, 0))
+    ImageDraw.Draw(border_canvas).ellipse(
+        (0, 0, border_size, border_size),
+        fill=BORDER_COLOR,
+    )
+    # アバターを枠の中央に貼り付け
+    border_canvas.paste(avatar, (BORDER_WIDTH, BORDER_WIDTH), avatar)
 
-    draw = ImageDraw.Draw(bg)
-    font_name = _get_font(32)
-    font_tag  = _get_font(20)
+    # ── 背景への貼り付け位置（縦中央・左寄り）────────────────────
+    # アイコン下にテキストを置くため、アイコンを少し上にずらす
+    font_name   = _get_font(88)
+    name_text   = member.display_name
+    # テキスト高さを概算（フォントサイズ + 余白）
+    text_height = 88 + 24
 
-    name_text = member.display_name
-    tag_text  = f"@{member.name}"
-    text_x    = av_x + avatar_size + 20
-    name_y    = av_y + avatar_size // 2 - 28
-    tag_y     = name_y + 42
+    # アイコン + テキストの合計高さを縦中央に揃える
+    total_height = border_size + text_height
+    av_x = 180
+    av_y = (bg_h - total_height) // 2
 
-    draw.text((text_x + 2, name_y + 2), name_text, font=font_name, fill=(0, 0, 0, 160))
-    draw.text((text_x + 2, tag_y  + 2), tag_text,  font=font_tag,  fill=(0, 0, 0, 120))
-    draw.text((text_x, name_y), name_text, font=font_name, fill=(255, 255, 255, 255))
-    draw.text((text_x, tag_y),  tag_text,  font=font_tag,  fill=(200, 200, 200, 220))
+    bg.paste(border_canvas, (av_x, av_y), border_canvas)
+
+    # ── ディスプレイネームをアイコンの下に描画 ────────────────────
+    draw   = ImageDraw.Draw(bg)
+    name_y = av_y + border_size + 12  # アイコン下端から12px下
+
+    # テキストを中央揃えにするため幅を計算
+    bbox   = draw.textbbox((0, 0), name_text, font=font_name)
+    name_w = bbox[2] - bbox[0]
+    name_x = av_x + (border_size - name_w) // 2  # アイコン幅内で中央揃え
+
+    # 影
+    draw.text((name_x + 4, name_y + 4), name_text, font=font_name, fill=(0, 0, 0, 160))
+    # 本文
+    draw.text((name_x, name_y), name_text, font=font_name, fill=(30, 233, 182, 255))
 
     output = io.BytesIO()
     bg.convert("RGBA").save(output, format="PNG")

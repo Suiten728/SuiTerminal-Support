@@ -10,6 +10,7 @@ import sqlite3
 import os
 import io
 import aiohttp
+from contextlib import contextmanager
 from dotenv import load_dotenv
 from PIL import Image, ImageDraw, ImageFont
 
@@ -25,6 +26,17 @@ RANK_BG_PATH = "assets/rankbg/rank_bg.png"
 FONT_BOLD = "assets/font/NotoSansJP-Bold.ttf"
 FONT_MED  = "assets/font/NotoSansJP-Medium.ttf"
 FONT_REG  = "assets/font/NotoSansJP-Regular.ttf"
+
+
+@contextmanager
+def db_connection():
+    connection = sqlite3.connect(DB_PATH)
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
+
 
 # =====================
 # RANK ROLE TABLE
@@ -46,7 +58,7 @@ RANK_ROLES = {
 # =====================
 def init_db():
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-    with sqlite3.connect(DB_PATH) as con:
+    with db_connection() as con:
         cur = con.cursor()
         cur.execute("""
         CREATE TABLE IF NOT EXISTS users (
@@ -192,7 +204,8 @@ class Rank(commands.Cog):
         import random
         gained_exp = 4
 
-        with sqlite3.connect(DB_PATH) as con:
+        notification = None
+        with db_connection() as con:
             cur = con.cursor()
             
             # 現在の経験値とレベルを取得
@@ -221,7 +234,7 @@ class Rank(commands.Cog):
             new_exp = old_exp + gained_exp
             new_level = calc_level(new_exp)
 
-            notify_ch = guild.get_channel(RANK_NOTIFICATION_CHANNEL_ID)
+            notify_ch = message.guild.get_channel(RANK_NOTIFICATION_CHANNEL_ID)
 
             if notify_ch is None:
                 print(f"エラー: チャンネルID {RANK_NOTIFICATION_CHANNEL_ID} が見つかりません")
@@ -239,17 +252,21 @@ class Rank(commands.Cog):
                 mention_enabled = mention_row[0] if mention_row else 1
 
                 if mention_enabled:
-                    try:
-                        await notify_ch.send(
-                            f"🎉 {message.author.mention} がレベルアップしました！ **Lv.{old_level}** → **Lv.{new_level}**"
-                        )
-                        print(f"レベルアップ通知送信成功: {message.author.name} Lv.{new_level}")
-                    except discord.Forbidden:
-                        print(f"エラー: チャンネル {notify_ch.name} への送信権限がありません")
-                    except discord.HTTPException as e:
-                        print(f"HTTPエラー: {e}")
-                    except Exception as e:
-                        print(f"レベルアップ通知エラー: {type(e).__name__}: {e}")
+                    notification = (
+                        f"🎉 {message.author.mention} がレベルアップしました！ "
+                        f"**Lv.{old_level}** → **Lv.{new_level}**"
+                    )
+
+        if notification is not None:
+            try:
+                await notify_ch.send(notification)
+                print(f"レベルアップ通知送信成功: {message.author.name} Lv.{new_level}")
+            except discord.Forbidden:
+                print(f"エラー: チャンネル {notify_ch.name} への送信権限がありません")
+            except discord.HTTPException as e:
+                print(f"HTTPエラー: {e}")
+            except Exception as e:
+                print(f"レベルアップ通知エラー: {type(e).__name__}: {e}")
 
     @rank.command(name="show", description="ランクを表示")
     async def rank_show(
@@ -263,7 +280,7 @@ class Rank(commands.Cog):
         members = [m for m in interaction.guild.members if not m.bot]
         total = len(members)
 
-        with sqlite3.connect(DB_PATH) as con:
+        with db_connection() as con:
             cur = con.cursor()
 
             cur.execute("SELECT exp FROM users WHERE user_id=?", (user.id,))
@@ -298,7 +315,7 @@ class Rank(commands.Cog):
     ):
         await interaction.response.defer()
 
-        with sqlite3.connect(DB_PATH) as con:
+        with db_connection() as con:
             cur = con.cursor()
             
             if type == "weekly":
@@ -345,7 +362,7 @@ class Rank(commands.Cog):
         interaction: discord.Interaction,
         enabled: bool
     ):
-        with sqlite3.connect(DB_PATH) as con:
+        with db_connection() as con:
             cur = con.cursor()
             cur.execute("""
                 INSERT INTO users (user_id, mention) 

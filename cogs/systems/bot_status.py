@@ -34,17 +34,22 @@ from discord.ext import commands, tasks
 # 自動更新間隔（分）。1 = 1分ごとに Online/Offline・稼働時間を更新
 UPDATE_INTERVAL_MINUTES: int = 1
 
+# 1ページに表示する Bot 数
+BOTS_PER_PAGE: int = 5
+
 # Bot一覧: name=表示名, path=bot.py の絶対パス
 BOT_CONFIG: list[dict] = [
-    {"name": "VGuard",      "path": os.path.expanduser("~/d.py/VG/bot.py")},
-    {"name": "VGuardSupport",     "path": os.path.expanduser("~/d.py/VGS/bot.py")},
-    {"name": "ぽこべぇ管理人",  "path": os.path.expanduser("~/d.py/gozaru/bot.py")},
-    {"name": "いろはMusic",      "path": os.path.expanduser("~/d.py/im/bot.py")},
-    {"name": "NFS Bot",     "path": os.path.expanduser("~/d.py/nfs/bot.py")},
+    {"name": "VGuard",                  "path": os.path.expanduser("~/d.py/VG/bot.py")},
+    {"name": "VGuardSupport",           "path": os.path.expanduser("~/d.py/VGS/bot.py")},
+    {"name": "ぽこべぇ管理人",          "path": os.path.expanduser("~/d.py/gozaru/bot.py")},
+    {"name": "いろはMusic",             "path": os.path.expanduser("~/d.py/im/bot.py")},
+    {"name": "KGP Manager",             "path": os.path.expanduser("~/d.py/kgp/bot.py")},
+    {"name": "Nufu Bot",                "path": os.path.expanduser("~/d.py/nufu/bot.py")},
+    {"name": "NFS Bot",                 "path": os.path.expanduser("~/d.py/nfs/bot.py")},
     # {"name": "ノコ鯖Bot",    "path": os.path.expanduser("~/d.py/noko/bot.py")},
-    {"name": "SuiTerminal",      "path": os.path.expanduser("~/d.py/st/bot.py")},
-    {"name": "ﾃｽﾄﾎﾞｯﾄ",    "path": os.path.expanduser("~/d.py/test/bot.py")},
-    {"name": "ウェザプラファンサーバー",   "path": os.path.expanduser("~/d.py/wp-fs/bot.py")},
+    {"name": "SuiTerminal",              "path": os.path.expanduser("~/d.py/st/bot.py")},
+    {"name": "ﾃｽﾄﾎﾞｯﾄ",                  "path": os.path.expanduser("~/d.py/test/bot.py")},
+    {"name": "ウェザプラファンサーバー",  "path": os.path.expanduser("~/d.py/wp-fs/bot.py")},
     # {"name": "sts", "path": os.path.expanduser("~/d.py/sts/bot.py")},
 ]
 
@@ -296,19 +301,78 @@ class ServerInfoButton(NoCopy, discord.ui.Button):
         )
 
 
+class PagePrevButton(NoCopy, discord.ui.Button):
+    """「←」ページ戻しボタン。"""
+
+    def __init__(self, current_page: int, total_pages: int) -> None:
+        super().__init__(
+            label="←",
+            style=discord.ButtonStyle.secondary,
+            custom_id=f"sts_page_prev_{current_page}",
+            disabled=(current_page == 0),
+        )
+        self._current_page = current_page
+        self._total_pages  = total_pages
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        if not await _check_verified(interaction):
+            return
+        await interaction.response.defer()
+        await interaction.message.edit(
+            view=make_status_view(page=self._current_page - 1)
+        )
+
+
+class PageLabelButton(discord.ui.Button):
+    """「N/M」ページ表示ボタン。無効化して表示専用にする。"""
+
+    def __init__(self, current_page: int, total_pages: int) -> None:
+        super().__init__(
+            label=f"{current_page + 1}/{total_pages}",
+            style=discord.ButtonStyle.secondary,
+            custom_id=f"sts_page_label_{current_page}",
+            disabled=True,
+        )
+
+
+class PageNextButton(NoCopy, discord.ui.Button):
+    """「→」ページ送りボタン。"""
+
+    def __init__(self, current_page: int, total_pages: int) -> None:
+        super().__init__(
+            label="→",
+            style=discord.ButtonStyle.secondary,
+            custom_id=f"sts_page_next_{current_page}",
+            disabled=(current_page >= total_pages - 1),
+        )
+        self._current_page = current_page
+        self._total_pages  = total_pages
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        if not await _check_verified(interaction):
+            return
+        await interaction.response.defer()
+        await interaction.message.edit(
+            view=make_status_view(page=self._current_page + 1)
+        )
+
+
 # ════════════════════════════════════════════════════════════════════════════════
 # 🏭  ステータスパネル LayoutView ファクトリ
 # ════════════════════════════════════════════════════════════════════════════════
 
-def make_status_view() -> discord.ui.LayoutView:
+def make_status_view(page: int = 0) -> discord.ui.LayoutView:
     """
-    全Botのリアルタイムステータスを反映した LayoutView を生成して返す。
+    指定ページの Bot ステータスを反映した LayoutView を生成して返す。
 
     LayoutView の container はクラス変数でなければならないため、
     ファクトリ関数内でクラスごと動的に定義する（クロージャパターン）。
     timeout=None かつ custom_id 固定で永続化対応。
     """
-    now = datetime.datetime.now().strftime("%m/%d %H:%M")
+    total_pages = max(1, -(-len(BOT_CONFIG) // BOTS_PER_PAGE))  # ceil 除算
+    page        = max(0, min(page, total_pages - 1))             # 範囲クランプ
+    page_bots   = BOT_CONFIG[page * BOTS_PER_PAGE : (page + 1) * BOTS_PER_PAGE]
+    now         = datetime.datetime.now().strftime("%m/%d %H:%M")
 
     children: list = [
         discord.ui.TextDisplay(
@@ -317,7 +381,7 @@ def make_status_view() -> discord.ui.LayoutView:
         discord.ui.Separator(spacing=discord.SeparatorSpacing.large),
     ]
 
-    for cfg in BOT_CONFIG:
+    for cfg in page_bots:
         name = cfg["name"]
         st   = _get_status(cfg["path"])
 
@@ -338,6 +402,14 @@ def make_status_view() -> discord.ui.LayoutView:
         children.pop()
 
     children.append(discord.ui.Separator(spacing=discord.SeparatorSpacing.large))
+
+    # ページナビ（← N/M →）
+    children.append(discord.ui.ActionRow(
+        PagePrevButton(page, total_pages),
+        PageLabelButton(page, total_pages),
+        PageNextButton(page, total_pages),
+    ))
+
     children.append(discord.ui.TextDisplay(
         f"サーバー本体の情報は以下のボタンから確認できます。\n-# 最終更新: {now}"
     ))
@@ -357,13 +429,30 @@ def _make_persistent_registration_view() -> discord.ui.LayoutView:
     """
     on_ready で bot.add_view() に渡すためだけのスケルトンビュー。
     実際の表示には使わない。custom_id の callback を登録することが目的。
+    無効化ボタン（← 1ページ目 / → 最終ページ / ページラベル）は
+    callback が不要なので登録不要。有効になりうるボタンのみ登録する。
     """
+    total_pages = max(1, -(-len(BOT_CONFIG) // BOTS_PER_PAGE))
     reg_children: list = []
+
+    # DetailButton — 全 Bot 分
     for cfg in BOT_CONFIG:
         reg_children.append(discord.ui.Section(
             discord.ui.TextDisplay(cfg["name"]),
             accessory=DetailButton(cfg["name"], cfg["path"]),
         ))
+
+    # ページナビ — 有効になりうる全パターンを登録
+    # （disabled=True のボタンは Discord が interaction を送らないので登録不要）
+    for p in range(total_pages):
+        nav_row: list = []
+        if p > 0:                    # ← が有効になるページ
+            nav_row.append(PagePrevButton(p, total_pages))
+        if p < total_pages - 1:      # → が有効になるページ
+            nav_row.append(PageNextButton(p, total_pages))
+        if nav_row:
+            reg_children.append(discord.ui.ActionRow(*nav_row))
+
     reg_children.append(discord.ui.ActionRow(ServerInfoButton()))
 
     class _RegView(discord.ui.LayoutView):
@@ -396,7 +485,6 @@ class BotStatusCog(commands.Cog):
     async def on_ready(self) -> None:
         # 再起動後もボタンの callback を有効にするために登録
         self.bot.add_view(_make_persistent_registration_view())
-        print("[BotStatus] 永続ビューを登録しました。")
 
     # ── 自動更新ループ ────────────────────────────────────────────────────────
 
@@ -416,7 +504,7 @@ class BotStatusCog(commands.Cog):
             try:
                 ch = await self.bot.fetch_channel(STATUS_CHANNEL_ID)
             except Exception:
-                print("[BotStatus] ⚠️ STATUS_CHANNEL_ID が見つかりません。.env を確認してください。")
+                print("[STS - StatusSystem] ⚠️ STATUS_CHANNEL_ID が見つかりません。.env を確認してください。")
                 return None
         return ch  # type: ignore
 
@@ -442,7 +530,7 @@ class BotStatusCog(commands.Cog):
                 self._msg = await channel.fetch_message(self._msg_id)
                 return self._msg
             except (discord.NotFound, discord.Forbidden):
-                print("[BotStatus] 保存されていたメッセージが見つかりません。履歴をスキャンします。")
+                print("[STS - StatusSystem] 保存されていたメッセージが見つかりません。履歴をスキャンします。")
                 _clear_message_id()
                 self._msg_id = None
 
@@ -451,13 +539,13 @@ class BotStatusCog(commands.Cog):
         try:
             async for msg in channel.history(limit=50):
                 if msg.author.id == self.bot.user.id:  # type: ignore
-                    print(f"[BotStatus] 既存のステータスメッセージを発見 (id={msg.id})")
+                    print(f"[STS - StatusSystem] 既存のステータスメッセージを発見 (id={msg.id})")
                     self._msg    = msg
                     self._msg_id = msg.id
                     _save_message_id(msg.id)
                     return self._msg
         except Exception as e:
-            print(f"[BotStatus] 履歴スキャン失敗: {e}")
+            print(f"[STS - StatusSystem] 履歴スキャン失敗: {e}")
 
         return None
 
@@ -472,7 +560,7 @@ class BotStatusCog(commands.Cog):
             return
 
         try:
-            new_view = make_status_view()
+            new_view = make_status_view(page=0)
             msg      = await self._resolve_message()
 
             if msg is not None:
@@ -480,7 +568,7 @@ class BotStatusCog(commands.Cog):
                     await msg.edit(view=new_view)
                 except discord.NotFound:
                     # 編集中に削除された → 再送信
-                    print("[BotStatus] メッセージが削除されていました。再送信します。")
+                    print("[STS - StatusSystem] メッセージが削除されていました。再送信します。")
                     self._msg    = None
                     self._msg_id = None
                     _clear_message_id()
@@ -500,7 +588,7 @@ class BotStatusCog(commands.Cog):
         self._msg    = msg
         self._msg_id = msg.id
         _save_message_id(msg.id)
-        print(f"[BotStatus] 新規ステータスメッセージを送信しました (id={msg.id})")
+        print(f"[STS - StatusSystem] 新規ステータスメッセージを送信しました (id={msg.id})")
 
     # ── !status コマンド（Owner のみ・手動強制更新） ──────────────────────────
 

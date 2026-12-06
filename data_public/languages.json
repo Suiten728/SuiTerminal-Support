@@ -1,7 +1,7 @@
 {
   "jp": {
     "title": "👋Welcome to SuiTerminal - すい鯖🪄",
-    "desc": "{mention}さん、SuiTerminal - すい鯖へようこそ！どんな人でも推せる安心な環境が揃ったこの場所で、仲間とたくさん楽しい思い出を作りましょう！",
+    "desc": "{mention}さん、SuiTerminal - すい鯖へようこそ！このサーバーの仲間とたくさん楽しい思い出を作りましょう！",
     "desc2": "📕 まずは [サーバールール](https://discord.com/channels/{guild}/{rule}) と [サーバーガイド](https://discord.com/channels/{guild}/{guide}) を確認しましょう。",
     "desc3": "🏵 次に、<#{auth}>で認証しましょう！わからない場合は<#{verify_support}>でお気軽に質問してください！",
     "desc4": "✏️ 自己紹介は<#{intro}>にてどうぞ！",
@@ -17,7 +17,7 @@
 
   "en": {
     "title": "👋Welcome to SuiTerminal - SuiServer🪄",
-    "desc": "Welcome, {mention}! This is a safe and welcoming space where anyone can cheer for whoever they love. Make lots of wonderful memories with everyone here!",
+    "desc": "Welcome, {mention}! Welcome to SuiTerminal - SuiServer! Let's make lots of fun memories together with everyone on this server!",
     "desc2": "📕 First, please check the [Server Rules](https://discord.com/channels/{guild}/{rule}) and [Server Guide](https://discord.com/channels/{guild}/{guide}).",
     "desc3": "🏵 Next, verify yourself at <#{auth}>! If you're unsure, feel free to ask at <#{verify_support}>!",
     "desc4": "✏️ Feel free to introduce yourself at <#{intro}>!",
@@ -33,7 +33,7 @@
 
   "zh": {
     "title": "👋欢迎来到SuiTerminal - SuiServer🪄",
-    "desc": "欢迎 {mention}！这里是一个任何人都可以安心应援的地方，让我们一起和大家创造美好的回忆吧！",
+    "desc": "欢迎 {mention}！欢迎来到 SuiTerminal - SuiServer！让我们一起和大家创造许多快乐的回忆吧！",
     "desc2": "📕 请先确认 [服务器规则](https://discord.com/channels/{guild}/{rule}) 和 [服务器指南](https://discord.com/channels/{guild}/{guide})。",
     "desc3": "🏵 接下来，请在<#{auth}>进行认证！如有疑问，请随时在<#{verify_support}>提问！",
     "desc4": "✏️ 请在<#{intro}>进行自我介绍！",
@@ -49,7 +49,7 @@
 
   "ko": {
     "title": "👋SuiTerminal - SuiServer에 오신 것을 환영합니다🪄",
-    "desc": "{mention}님, SuiTerminal - SuiServer에 오신 것을 환영합니다！누구든 안심하고 응원할 수 있는 이 곳에서 仲間들과 즐거운 추억을 많이 만들어요！",
+    "desc": "{mention}님, SuiTerminal - SuiServer에 오신 것을 환영합니다! 이 서버의 모두와 함께 즐거운 추억을 많이 만들어봐요!",
     "desc2": "📕 먼저 [서버 규칙](https://discord.com/channels/{guild}/{rule}) 과 [서버 가이드](https://discord.com/channels/{guild}/{guide}) 를 확인해주세요。",
     "desc3": "🏵 다음으로 <#{auth}>에서 인증해주세요！모르시면 <#{verify_support}>에서 편하게 질문해주세요！",
     "desc4": "✏️ 자기소개는 <#{intro}>에서 해주세요！",
@@ -65,7 +65,7 @@
 
   "fr": {
     "title": "👋Bienvenue sur SuiTerminal - SuiServer🪄",
-    "desc": "Bienvenue {mention} ! C'est un espace sûr et accueillant où tout le monde peut partager sa passion. Créez plein de beaux souvenirs avec nous !",
+    "desc": "Bienvenue {mention} ! Bienvenue sur SuiTerminal - SuiServer ! Créons plein de souvenirs amusants avec tout le monde sur ce serveur !",
     "desc2": "📕 Commencez par consulter le [Règlement du serveur](https://discord.com/channels/{guild}/{rule}) et le [Guide du serveur](https://discord.com/channels/{guild}/{guide}).",
     "desc3": "🏵 Ensuite, vérifiez votre compte sur <#{auth}> ! En cas de doute, posez vos questions sur <#{verify_support}> !",
     "desc4": "✏️ Présentez-vous sur <#{intro}> !",
@@ -81,7 +81,7 @@
 
   "de": {
     "title": "👋Willkommen auf SuiTerminal - SuiServer🪄",
-    "desc": "Willkommen {mention}! Dies ist ein sicherer und herzlicher Ort, an dem jeder seinen Lieblingsidol anfeuern kann. Lass uns zusammen tolle Erinnerungen schaffen!",
+    "desc": "Willkommen {mention}! Willkommen auf SuiTerminal - SuiServer! Lass uns gemeinsam mit allen auf diesem Server viele schöne Erinnerungen schaffen!",
     "desc2": "📕 Bitte lies zuerst die [Serverregeln](https://discord.com/channels/{guild}/{rule}) und den [Serverleitfaden](https://discord.com/channels/{guild}/{guide}).",
     "desc3": "🏵 Verifiziere dich anschließend bei <#{auth}>! Bei Fragen wende dich an <#{verify_support}>!",
     "desc4": "✏️ Stelle dich gerne bei <#{intro}> vor!",
@@ -97,7 +97,7 @@
 
   "id": {
     "title": "👋Selamat Datang di SuiTerminal - SuiServer🪄",
-    "desc": "Selamat datang {mention}! Ini adalah tempat yang aman dan nyaman di mana siapa pun bisa mendukung idolanya. Yuk buat banyak kenangan indah bersama!",
+    "desc": "Selamat datang {mention}! Selamat datang di SuiTerminal - SuiServer! Mari kita buat banyak kenangan menyenangkan bersama semua orang di server ini!",
     "desc2": "📕 Pertama, silakan baca [Peraturan Server](https://discord.com/channels/{guild}/{rule}) dan [Panduan Server](https://discord.com/channels/{guild}/{guide}).",
     "desc3": "🏵 Selanjutnya, lakukan verifikasi di <#{auth}>! Jika bingung, tanyakan di <#{verify_support}>!",
     "desc4": "✏️ Perkenalkan dirimu di <#{intro}>!",
@@ -113,7 +113,7 @@
 
   "es": {
     "title": "👋Bienvenido/a a SuiTerminal - SuiServer🪄",
-    "desc": "¡Bienvenido/a {mention}! Este es un espacio seguro donde todos pueden apoyar a quien quieran. ¡Crea muchos recuerdos increíbles con todos!",
+   "desc": "¡Bienvenido/a {mention}! ¡Bienvenido/a a SuiTerminal - SuiServer! ¡Hagamos muchos recuerdos divertidos junto a todos en este servidor!",
     "desc2": "📕 Primero, consulta las [Reglas del servidor](https://discord.com/channels/{guild}/{rule}) y la [Guía del servidor](https://discord.com/channels/{guild}/{guide}).",
     "desc3": "🏵 A continuación, verifica tu cuenta en <#{auth}>. Si tienes dudas, pregunta en <#{verify_support}>.",
     "desc4": "✏️ ¡Preséntate en <#{intro}>!",
@@ -129,7 +129,7 @@
 
   "pt_BR": {
     "title": "👋Bem-vindo(a) ao SuiTerminal - SuiServer🪄",
-    "desc": "Seja bem-vindo(a) {mention}! Este é um espaço seguro onde qualquer pessoa pode apoiar quem quiser. Crie muitas memórias incríveis com todos!",
+    "desc": "Bem-vindo(a) {mention}! Bem-vindo(a) ao SuiTerminal - SuiServer! Vamos criar muitas memórias divertidas com todos neste servidor!",
     "desc2": "📕 Primeiro, leia as [Regras do servidor](https://discord.com/channels/{guild}/{rule}) e o [Guia do servidor](https://discord.com/channels/{guild}/{guide}).",
     "desc3": "🏵 Em seguida, verifique sua conta em <#{auth}>! Se tiver dúvidas, pergunte em <#{verify_support}>!",
     "desc4": "✏️ Apresente-se em <#{intro}>!",

@@ -8,14 +8,26 @@ from discord.ext import commands, tasks
 from discord.ui import View, Modal, TextInput
 import sqlite3
 import time
+from contextlib import contextmanager
 
 DB_PATH = "data/rank/rank.db"
+
+
+@contextmanager
+def db_connection():
+    connection = sqlite3.connect(DB_PATH)
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
+
 
 # =====================
 # DB INIT
 # =====================
 def init_db():
-    with sqlite3.connect(DB_PATH) as con:
+    with db_connection() as con:
         cur = con.cursor()
 
         # users（rank.py より先にロードされても安全）
@@ -64,14 +76,14 @@ def init_db():
 # UTIL
 # =====================
 def get_setting(key: str) -> int:
-    with sqlite3.connect(DB_PATH) as con:
+    with db_connection() as con:
         cur = con.cursor()
         cur.execute("SELECT value FROM settings WHERE key=?", (key,))
         row = cur.fetchone()
         return row[0] if row else 0
 
 def add_exp(user_id: int, amount: int, weekly: bool):
-    with sqlite3.connect(DB_PATH) as con:
+    with db_connection() as con:
         cur = con.cursor()
 
         cur.execute(
@@ -104,7 +116,7 @@ class SettingModal(Modal):
         self.add_item(self.value)
 
     async def on_submit(self, interaction: discord.Interaction):
-        with sqlite3.connect(DB_PATH) as con:
+        with db_connection() as con:
             con.execute(
                 "UPDATE settings SET value=? WHERE key=?",
                 (int(self.value.value), self.key)
@@ -134,7 +146,7 @@ class UserExpSetModal(Modal):
         uid = int(self.user_id.value)
         new_exp = int(self.exp.value)
 
-        with sqlite3.connect(DB_PATH) as con:
+        with db_connection() as con:
             cur = con.cursor()
             cur.execute(
                 "INSERT OR IGNORE INTO users(user_id) VALUES(?)",
@@ -187,7 +199,7 @@ class RankControlView(View):
 
     @discord.ui.button(label="📊 Weekly ON/OFF", style=discord.ButtonStyle.success)
     async def weekly(self, interaction: discord.Interaction, _):
-        with sqlite3.connect(DB_PATH) as con:
+        with db_connection() as con:
             cur = con.cursor()
             cur.execute(
                 "SELECT value FROM settings WHERE key='weekly_enabled'"
@@ -234,7 +246,7 @@ class RankControl(commands.Cog):
         cooldown = get_setting("msg_cd")
         weekly = bool(get_setting("weekly_enabled"))
 
-        with sqlite3.connect(DB_PATH) as con:
+        with db_connection() as con:
             cur = con.cursor()
             cur.execute(
                 "SELECT last_message_exp FROM users WHERE user_id=?",
@@ -273,7 +285,7 @@ class RankControl(commands.Cog):
                     if member.bot:
                         continue
 
-                    with sqlite3.connect(DB_PATH) as con:
+                    with db_connection() as con:
                         cur = con.cursor()
                         cur.execute(
                             "SELECT last_vc_exp FROM users WHERE user_id=?",

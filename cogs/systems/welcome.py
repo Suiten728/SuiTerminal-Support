@@ -28,7 +28,11 @@ VERIFY_SUPPORT_CHANNEL_ID = int(os.getenv("VERIFY_SUPPORT_CHANNEL_ID"))
 # =========================
 LANG_BY_GUILD    = "data/lang_by_guild.json"
 LANG_MASTER_FILE = "data_public/languages.json"
-WELCOME_BG_PATH  = "assets/welcome_bg.png"
+WELCOME_BG_PATH  = "assets/welcome_bg.png"  # 2000px版
+
+# カード設定
+BORDER_WIDTH = 12
+BORDER_COLOR = (165, 211, 249, 255)  # 青枠
 
 os.makedirs("data", exist_ok=True)
 
@@ -49,14 +53,12 @@ def save_guild_lang(data: dict) -> None:
 
 # =========================
 # Content Builder
-# mention を desc の {mention} プレースホルダーに埋め込む
-# 言語切り替え時も mention を渡すことで desc 内に維持される
 # =========================
 def build_contents_for_lang(lang_code: str, guild_id: int, mention: str = "") -> dict:
     lang = LANG_MASTER.get(lang_code, LANG_MASTER["jp"])
     return {
         "title":       lang["title"],
-        "desc":        lang["desc"].format(mention=mention),  # ← ここに埋め込む
+        "desc":        lang["desc"].format(mention=mention),
         "desc2":       lang["desc2"].format(
                            guild=guild_id,
                            rule=RULE_CHANNEL_ID,
@@ -95,38 +97,56 @@ def _get_font(size: int) -> ImageFont.FreeTypeFont:
             continue
     return ImageFont.load_default()
 
+
 async def generate_welcome_card(member: discord.Member) -> bytes:
     bg = Image.open(WELCOME_BG_PATH).convert("RGBA")
     bg_w, bg_h = bg.size
 
+    # アバター取得
     async with aiohttp.ClientSession() as session:
         async with session.get(str(member.display_avatar.url)) as resp:
             avatar_bytes = await resp.read()
 
-    avatar_size = min(bg_h // 2, 120)
+    avatar_size = min(bg_h // 2, 350)
+
+    # ── アバターを円形に切り抜き ──────────────────────────────────
     avatar = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA").resize((avatar_size, avatar_size))
-    mask = Image.new("L", (avatar_size, avatar_size), 0)
-    ImageDraw.Draw(mask).ellipse((0, 0, avatar_size, avatar_size), fill=255)
-    avatar.putalpha(mask)
+    circle_mask = Image.new("L", (avatar_size, avatar_size), 0)
+    ImageDraw.Draw(circle_mask).ellipse((0, 0, avatar_size, avatar_size), fill=255)
+    avatar.putalpha(circle_mask)
 
-    av_x = 30
-    av_y = (bg_h - avatar_size) // 2
-    bg.paste(avatar, (av_x, av_y), avatar)
+    # ── 枠線（アバターより BORDER_WIDTH*2 大きいサイズで円を描く）──
+    border_size   = avatar_size + BORDER_WIDTH * 2
+    border_canvas = Image.new("RGBA", (border_size, border_size), (0, 0, 0, 0))
+    ImageDraw.Draw(border_canvas).ellipse(
+        (0, 0, border_size, border_size),
+        fill=BORDER_COLOR,
+    )
+    border_canvas.paste(avatar, (BORDER_WIDTH, BORDER_WIDTH), avatar)
 
-    draw = ImageDraw.Draw(bg)
-    font_name = _get_font(32)
-    font_tag  = _get_font(20)
+    # ── 貼り付け位置（縦中央・左寄り）───────────────────────────
+    font_name   = _get_font(88)
+    name_text   = member.display_name
+    text_height = 88 + 24
 
-    name_text = member.display_name
-    tag_text  = f"@{member.name}"
-    text_x    = av_x + avatar_size + 20
-    name_y    = av_y + avatar_size // 2 - 28
-    tag_y     = name_y + 42
+    total_height = border_size + text_height
+    av_x = 180
+    av_y = (bg_h - total_height) // 2
 
-    draw.text((text_x + 2, name_y + 2), name_text, font=font_name, fill=(0, 0, 0, 160))
-    draw.text((text_x + 2, tag_y  + 2), tag_text,  font=font_tag,  fill=(0, 0, 0, 120))
-    draw.text((text_x, name_y), name_text, font=font_name, fill=(255, 255, 255, 255))
-    draw.text((text_x, tag_y),  tag_text,  font=font_tag,  fill=(200, 200, 200, 220))
+    bg.paste(border_canvas, (av_x, av_y), border_canvas)
+
+    # ── ディスプレイネームをアイコンの下に描画 ────────────────────
+    draw   = ImageDraw.Draw(bg)
+    name_y = av_y + border_size + 12
+
+    bbox   = draw.textbbox((0, 0), name_text, font=font_name)
+    name_w = bbox[2] - bbox[0]
+    name_x = av_x + (border_size - name_w) // 2
+
+    # 影
+    draw.text((name_x + 4, name_y + 4), name_text, font=font_name, fill=(0, 0, 0, 160))
+    # 本文
+    draw.text((name_x, name_y), name_text, font=font_name, fill=(30, 233, 182, 255))
 
     output = io.BytesIO()
     bg.convert("RGBA").save(output, format="PNG")
@@ -239,17 +259,14 @@ def build_components_json(
 
 
 def _extract_mention_and_accent(msg_data: dict) -> tuple[str, int | None]:
-    """
-    既存メッセージの raw JSON から desc 内の mention と accent_color を抽出する。
-    desc は title の次の TextDisplay（type:10）に入っている。
-    """
+    """既存メッセージの raw JSON から desc 内の mention と accent_color を抽出する。"""
     mention = ""
     accent  = None
     try:
         container = msg_data["components"][0]
         accent = container.get("accent_color")
 
-        # title の次の TextDisplay が desc。<@userid> を正規表現で抽出。
+        # MediaGallery(type:12) の次が title、その次が desc
         texts = [c for c in container.get("components", []) if c.get("type") == 10]
         # texts[0] = title (## ...)、texts[1] = desc
         if len(texts) >= 2:
@@ -295,7 +312,7 @@ class GuildLanguageSelect(ui.Select):
 
         await interaction.response.defer()
 
-        # 既存メッセージから mention と accent を取得して引き継ぐ
+        # 既存メッセージから mention・accent・画像URLを取得して引き継ぐ
         msg_data = await interaction.client.http.request(
             discord.http.Route(
                 "GET",
